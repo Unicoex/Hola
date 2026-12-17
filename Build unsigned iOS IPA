@@ -1,0 +1,42 @@
+on:
+  workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: GitHub-hosted macOS image (choose the less busy queue)
+        required: true
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-15
+      bundle_id:
+        description: App bundle identifier
+        required: true
+        type: string
+        default: com.example.KeyAdmin
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.macos_runner }}
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build unsigned IPA
+        env:
+          APP_BUNDLE_ID: ${{ inputs.bundle_id }}
+        run: |
+          cd ios
+          PRODUCT_BUNDLE_IDENTIFIER="$APP_BUNDLE_ID" ./build-unsigned-ipa.sh
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyAdmin-unsigned-ipa-${{ inputs.macos_runner }}
+          path: ios/build/KeyAdmin-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
